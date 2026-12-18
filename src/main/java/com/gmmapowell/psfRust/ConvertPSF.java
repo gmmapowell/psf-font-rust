@@ -29,12 +29,12 @@ public class ConvertPSF {
 
 	private void convert(File in) throws IOException {
 		PSFInput pi = readPSF(in);
+		pi.dump();
 		// TODO: write to rust: pi.writeRust(new File(outdir, in.name()));
 	}
 
 	private PSFInput readPSF(File in) throws IOException {
 		try (DataInputStream is = new DataInputStream(new FileInputStream(in))) {
-			PSFInput pi = new PSFInput();
 			int magic = is.readInt();
 			if (magic != 0x72b54a86) {
 				throw new RuntimeException("invalid magic number: " + Integer.toHexString(magic));
@@ -57,31 +57,32 @@ public class ConvertPSF {
 			int ht = readLSBInt(is);
 			int wid = readLSBInt(is);
 			System.out.println("glyph size = " + ht + "*" + wid);
-			
+
+			PSFInput pi = new PSFInput(nglyphs, ht, wid);
+
 			byte[] gbuf = new byte[gbytes]; 
 			for (int g=0;g<nglyphs;g++) {
 				is.read(gbuf);
-				// TODO: parse glyph
+				pi.registerGlyph(g, gbuf);
 			}
 			
 			int bi;
 			int cnt = 0, k = 2;
 			byte[] buf = new byte[256];
 			while ((bi = is.read()) != -1) {
-				System.out.print(Integer.toHexString(bi) + " ");
 				if (bi == 255) {
-					cnt++;
 					k-=2;
 					buf[0] = (byte) (k/256);
 					buf[1] = (byte) (k%256);
 					
 					DataInputStream ucs = new DataInputStream(new ByteArrayInputStream(buf, 0, k+2));
 					String s = ucs.readUTF();
-					System.out.println(s);
+					for (char c : s.toCharArray()) {
+						pi.bindUnicode(cnt, c);
+					}
+					cnt++;
 					k = 2;
 				} else {
-//					String ch = is.readUTF();
-//					System.out.print(ch + " ");
 					buf[k++] = (byte)bi;
 				}
 			}

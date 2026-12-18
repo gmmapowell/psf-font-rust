@@ -1,5 +1,6 @@
 package com.gmmapowell.psfRust;
 
+import java.io.ByteArrayInputStream;
 import java.io.DataInputStream;
 import java.io.File;
 import java.io.FileInputStream;
@@ -64,20 +65,31 @@ public class ConvertPSF {
 			}
 			
 			int bi;
-			int cnt = 0;
+			int cnt = 0, k = 2;
+			byte[] buf = new byte[256];
 			while ((bi = is.read()) != -1) {
 				System.out.print(Integer.toHexString(bi) + " ");
 				if (bi == 255) {
-					System.out.println();
 					cnt++;
+					k-=2;
+					buf[0] = (byte) (k/256);
+					buf[1] = (byte) (k%256);
+					
+					DataInputStream ucs = new DataInputStream(new ByteArrayInputStream(buf, 0, k+2));
+					String s = ucs.readUTF();
+					System.out.println(s);
+					k = 2;
 				} else {
 //					String ch = is.readUTF();
 //					System.out.print(ch + " ");
+					buf[k++] = (byte)bi;
 				}
 			}
-			System.out.println();
-			System.out.println("unicode = " + cnt);
+			System.out.println("#unicodes = " + cnt);
 			
+			if (is.read() != -1) {
+				throw new RuntimeException("extra bytes at end of file");
+			}
 			return pi ;
 		}
 	}

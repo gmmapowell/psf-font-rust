@@ -16,3 +16,5 @@ terminus-font-4.49.1/bin/
 terminus-font-4.49.1/configure
 terminus-font-4.49.1/configure.help
 terminus-font-4.49.1/dup/
+bin/
+rust/
